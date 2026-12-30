@@ -4,7 +4,7 @@
 
 - **Droidspace 容器支持**(完整内核配置)
 - **UFW / Fail2ban 防火墙支持**(内核模块全部内置)
-- **内置KernelSU（版本为 32334）**
+- **内置KernelSU（版本为 32733，UAPI 6）**
 ---
 
 ## 适用设备与 ROM
@@ -33,11 +33,15 @@
 
 ## ⚠️ KernelSU 兼容性(重要)
 
-本内核内置的 **KernelSU 驱动版本为 32334**,配套的 **KernelSU Manager 请使用 v3.1.0**
-([下载](https://github.com/tiann/KernelSU/releases),已验证可用)。
+本内核内置的 **KernelSU 驱动版本为 `32733-6`**(来自 [rsuntk/KernelSU](https://github.com/rsuntk/KernelSU),
+`CONFIG_KSU_LSM_SECURITY_HOOKS=y` + `CONFIG_KSU_TAMPER_SYSCALL_TABLE=y`,UAPI 版本 `6`):
 
-> 更高版本的 Manager(如 v3.2.0+ / v3.3.0)会提示「内核版本过低 / uapi 不匹配」而无法使用,
-> 请勿升级 Manager,直到内核中的 KernelSU 驱动同步更新。
+- **完全匹配(无提示)**:**KernelSU Manager `v3.3.1`**(UAPI 6)
+- **实测可用**:**KernelSU Manager `v3.3.2` (`32767-7`)** — 状态显示「工作中」、Root 与模块均正常、`dmesg` 零 `unsupported command` 报错;
+  仅因 Manager `v3.3.2` 将 UAPI 升至 `7`(新增 UID 策略快照通知),首页仍会提示「需要更新内核」(不影响使用)。
+
+> 注:官方 `tiann/KernelSU` v3.3+ 强依赖 `CONFIG_KPROBES` 与 GKI `preinit`,不直接适用于本 4.19 non-GKI 内核,
+> 故本版改用社区维护的 4.19 兼容实现 `rsuntk/KernelSU`。
 
 ---
 
@@ -121,7 +125,11 @@ fastboot flash boot 原版boot.img
 
 ## 更新记录
 
-- **v1.0.1(推荐)** — 修复锁屏/灭屏后屏幕残留微弱亮光的问题
+- **v1.1.0(推荐)** — 将内置 KernelSU 驱动从 `32334` 升级至 **`32733-6`**(`rsuntk/KernelSU` v3.3.1+,
+  启用 `CONFIG_KSU_LSM_SECURITY_HOOKS=y` + `CONFIG_KSU_TAMPER_SYSCALL_TABLE=y`,移除旧版 6 处手工 hook)。
+  实测 `me.weishu.kernelsu` `v3.3.2` 正常「工作中」(无 `0x80104b02` 报错),背光/模块/Droidspace 配置校验全部通过;
+  本版使用 Clang 23.1.7 (`LLVM=1`) 编译,基于设备实际可开机配置并显式关闭 `CONFIG_EFI`/`CONFIG_DEBUG_INFO`,镜像体积 `20.9 MiB`。
+- **v1.0.1** — 修复锁屏/灭屏后屏幕残留微弱亮光的问题
   (启用内核 WLED 背光驱动 `CONFIG_BACKLIGHT_QCOM_SPMI_WLED`,
   对应 ROM 内核中的 `CONFIG_LEDS_QPNP_WLED`),并同步更新了构建配置 `buildfix.config`。
 - **v1.0.0** — 初版:完整 Droidspace + UFW/Fail2ban + KernelSU 支持。
@@ -204,7 +212,7 @@ make -j16 O=out CC=$TC CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-lin
 - 内核: [sabarop/kernel_xiaomi_sdm660](https://github.com/sabarop/kernel_xiaomi_sdm660)(`lineage-23.2-ksu`)
 - ROM: [Project Infinity X (Android 16 / 4.19)](https://xdaforums.com/t/rom-unofficial-project-infinity-x-android-16-4-19-mi-8-lite-platina.4761644/)
 - Droidspace: [ravindu644/Droidspaces-OSS](https://github.com/ravindu644/Droidspaces-OSS)
-- KernelSU: [tiann/KernelSU](https://github.com/tiann/KernelSU)
+- KernelSU: [tiann/KernelSU](https://github.com/tiann/KernelSU) / [rsuntk/KernelSU](https://github.com/rsuntk/KernelSU)(4.19 兼容)
 - 本内核排障由 **DeepSeek** 协助完成
 
 ---
