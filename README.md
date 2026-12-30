@@ -127,7 +127,12 @@ fastboot flash boot 原版boot.img
 
 ## 更新记录
 
-- **v1.1.1(推荐)** — 补齐 **UAPI `7`**（移植 `tiann/KernelSU` PR `#4067`：`uid_policy.{h,c}`、
+- **v1.1.2(推荐)** — 修复 `v1.1.1` 开启 `CONFIG_MEMCG=y` 在内存回收压力下触发
+  `mem_cgroup_update_lru_size: lru_size -1` → `kswapd0` `free_pcppages_bulk`（`LIST_POISON1`）内核 Panic 的稳定性问题
+  （关闭 `CONFIG_MEMCG`，与设备原版稳定内核一致，并同步更新 `kernel-package/buildfix.config`）。
+  实测 **Android `Clang 11.0.1` + GNU `ld 2.27`**、`KernelSU 32733-7`、`ksud 3.3.2 (uapi: 7)`、
+  `Zygisk Next 1.5.4` 与全部模块开启稳定运行。
+- **v1.1.1** — 补齐 **UAPI `7`**（移植 `tiann/KernelSU` PR `#4067`：`uid_policy.{h,c}`、
   `KSU_IOCTL_GET_UID_POLICY_SNAPSHOT`、`KSU_IOCTL_GET_UID_POLICY_EVENT_FD`），
   解决 `v1.1.0`（UAPI `6`）在 Manager `v3.3.2`（`32767-7`）下因 `6 != 7` 仍提示「需要更新内核」并隐藏模块/超级用户页的问题；
   同时改用 **Android `Clang 11.0.1` (`r383902`) + GNU `ld 2.27`** 编译（镜像头 `00007f14` 与 `v1.0.1` 完全一致，体积 `20.6 MiB`），
