@@ -4,7 +4,7 @@
 
 - **Droidspace 容器支持**(完整内核配置)
 - **UFW / Fail2ban 防火墙支持**(内核模块全部内置)
-- **内置KernelSU（版本为 32733，UAPI 6）**
+- **内置KernelSU（版本为 32733，UAPI 7）**
 ---
 
 ## 适用设备与 ROM
@@ -33,15 +33,17 @@
 
 ## ⚠️ KernelSU 兼容性(重要)
 
-本内核内置的 **KernelSU 驱动版本为 `32733-6`**(来自 [rsuntk/KernelSU](https://github.com/rsuntk/KernelSU),
-`CONFIG_KSU_LSM_SECURITY_HOOKS=y` + `CONFIG_KSU_TAMPER_SYSCALL_TABLE=y`,UAPI 版本 `6`):
+本内核内置的 **KernelSU 驱动版本为 `32733-7`**(来自 [rsuntk/KernelSU](https://github.com/rsuntk/KernelSU),
+并移植官方 PR `#4067` 的完整 UAPI `7` 实现:`uid_policy` 快照与变更通知;
+`CONFIG_KSU_LSM_SECURITY_HOOKS=y` + `CONFIG_KSU_TAMPER_SYSCALL_TABLE=y`):
 
-- **完全匹配(无提示)**:**KernelSU Manager `v3.3.1`**(UAPI 6)
-- **实测可用**:**KernelSU Manager `v3.3.2` (`32767-7`)** — 状态显示「工作中」、Root 与模块均正常、`dmesg` 零 `unsupported command` 报错;
-  仅因 Manager `v3.3.2` 将 UAPI 升至 `7`(新增 UID 策略快照通知),首页仍会提示「需要更新内核」(不影响使用)。
+- **完全匹配(无提示,全功能)**:**KernelSU Manager `v3.3.2` (`32767-7`)** —
+  `kernelUAPIVersion == managerUAPIVersion == 7`,自动安装 **`ksud 3.3.2 (uapi: 7)`**,
+  首页、超级用户、模块管理与安装全部正常。
 
 > 注:官方 `tiann/KernelSU` v3.3+ 强依赖 `CONFIG_KPROBES` 与 GKI `preinit`,不直接适用于本 4.19 non-GKI 内核,
-> 故本版改用社区维护的 4.19 兼容实现 `rsuntk/KernelSU`。
+> 故本版基于社区 4.19 兼容实现 `rsuntk/KernelSU` 并补齐 UAPI `7`。
+> (`dmesg` 中可能出现一次 `0x80004b17` 提示,对应可选的 `CHECK_FASTBOOTD`,不影响任何功能。)
 
 ---
 
@@ -125,10 +127,12 @@ fastboot flash boot 原版boot.img
 
 ## 更新记录
 
-- **v1.1.0(推荐)** — 将内置 KernelSU 驱动从 `32334` 升级至 **`32733-6`**(`rsuntk/KernelSU` v3.3.1+,
-  启用 `CONFIG_KSU_LSM_SECURITY_HOOKS=y` + `CONFIG_KSU_TAMPER_SYSCALL_TABLE=y`,移除旧版 6 处手工 hook)。
-  实测 `me.weishu.kernelsu` `v3.3.2` 正常「工作中」(无 `0x80104b02` 报错),背光/模块/Droidspace 配置校验全部通过;
-  本版使用 Clang 23.1.7 (`LLVM=1`) 编译,基于设备实际可开机配置并显式关闭 `CONFIG_EFI`/`CONFIG_DEBUG_INFO`,镜像体积 `20.9 MiB`。
+- **v1.1.1(推荐)** — 补齐 **UAPI `7`**（移植 `tiann/KernelSU` PR `#4067`：`uid_policy.{h,c}`、
+  `KSU_IOCTL_GET_UID_POLICY_SNAPSHOT`、`KSU_IOCTL_GET_UID_POLICY_EVENT_FD`），
+  解决 `v1.1.0`（UAPI `6`）在 Manager `v3.3.2`（`32767-7`）下因 `6 != 7` 仍提示「需要更新内核」并隐藏模块/超级用户页的问题；
+  同时改用 **Android `Clang 11.0.1` (`r383902`) + GNU `ld 2.27`** 编译（镜像头 `00007f14` 与 `v1.0.1` 完全一致，体积 `20.6 MiB`），
+  实测 `ksud 3.3.2 (uapi: 7)` + 全部 10 个模块开启稳定运行。
+- **v1.1.0** — 将内置 KernelSU 驱动从 `32334` 升级至 `32733-6`（`rsuntk/KernelSU` v3.3.1+）。
 - **v1.0.1** — 修复锁屏/灭屏后屏幕残留微弱亮光的问题
   (启用内核 WLED 背光驱动 `CONFIG_BACKLIGHT_QCOM_SPMI_WLED`,
   对应 ROM 内核中的 `CONFIG_LEDS_QPNP_WLED`),并同步更新了构建配置 `buildfix.config`。
